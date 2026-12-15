@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PSX Portfolio</title>
+<style>
+/* VOICE: calm money app, Roman Urdu labels, numbers first
+   IDEA: a broker's pocket ledger
+   PICTURE: the green value card and the holdings list
+   COLOUR and TYPE: deep green #0B6B4F on soft grey, orange for losses; Inter
+   LAYOUT: phone column up to 560px, bottom tab bar, sheets for forms */
+:root{color-scheme:light dark;--bg:light-dark(#ECEFEC,#0A0F0D);--card:light-dark(#FFFFFF,#161E1B);--bd:light-dark(#DDE3DE,#27322D);--ink:light-dark(#14211C,#E9EFEC);--mut:light-dark(#5E6B65,#9DAAA4);--line:light-dark(#E6EBE7,#26302C);--acc:light-dark(#0D5F55,#36C3A6);--acc2:light-dark(#DDF1E7,#14382B);--up:light-dark(#0B8A5C,#46D39B);--dn:light-dark(#D7192F,#FF4D5E);--warn:light-dark(#FFF4E5,#3A2A12);--warnk:light-dark(#6B3D00,#F5C77E);--seg:light-dark(#E4E9E4,#222B27)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<meta name="theme-color" content="#0B1A24">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
+</head>
+<body>
+<style>
+.app{max-width:560px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+main{flex:1;padding:20px 18px 96px;display:flex;flex-direction:column;gap:14px}
+h1{margin:0;font-size:22px;line-height:1.15}h2{margin:0;font-size:16px}
+.mut{color:var(--mut);font-size:12px}.row{display:flex;align-items:center;gap:10px}.sb{justify-content:space-between}
+.card{background:var(--card);border-radius:16px;border:1px solid var(--bd);box-shadow:0 1px 3px rgba(16,32,24,.06)}
+.hero{position:relative;overflow:hidden;gap:10px;padding:16px 18px;background-color:#0B1A24;background-image:linear-gradient(rgba(94,234,212,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(94,234,212,.07) 1px,transparent 1px),radial-gradient(90% 120% at 100% 0%,rgba(20,184,166,.35),rgba(20,184,166,0) 60%);background-size:22px 22px,22px 22px,100% 100%;border:1px solid rgba(94,234,212,.22);color:#fff;box-shadow:0 10px 28px rgba(8,30,40,.35);border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.hero .big{font-size:clamp(26px,8vw,32px);font-weight:700;letter-spacing:-.5px;white-space:nowrap}
+.hero .k{font-size:11px;color:#9FC9C4;letter-spacing:.2px}.hero::after{content:'';position:absolute;left:18px;right:18px;top:0;height:2px;background:linear-gradient(90deg,#2DD4BF,#38BDF8);border-radius:0 0 2px 2px}.hero .v{font-size:14px;font-weight:600;white-space:nowrap}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--bd);font-size:12px;font-weight:600;background:var(--card);color:light-dark(#3F4C46,#B8C4BE);padding:0 12px;min-height:34px;border-radius:999px;cursor:pointer}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.qa{height:46px;white-space:nowrap;border:1px solid var(--bd);border-radius:14px;background:var(--card);box-shadow:0 1px 3px rgba(16,32,24,.06);font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+.qa svg{color:var(--acc)}
+.list>*{border-bottom:1px solid var(--line)}.list>*:last-child{border-bottom:0}
+.it{display:flex;align-items:center;gap:12px;padding:11px 14px;cursor:pointer;background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left}
+.it .t{font-size:14px;font-weight:600}.it .s{font-size:12px;color:var(--mut)}
+.rt{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:2px;white-space:nowrap}
+.hr{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px 16px;text-decoration:none;color:inherit;box-shadow:0 1px 3px rgba(16,32,24,.06);transition:border-color .15s}.hr:hover{border-color:var(--acc)}
+.hc1,.hc2,.hc3{display:flex;flex-direction:column;gap:3px}.hc1{gap:5px}.hc1 b{font-size:16px}.hc2{font-size:12px;color:var(--mut);gap:5px}.hc2 b{color:var(--ink);font-size:13px;font-weight:600}.hc3{align-items:flex-end;font-size:12px;font-weight:600;white-space:nowrap}.hc3 b{font-size:16px;margin-bottom:2px}
+.sct{align-self:flex-start;font-size:10px;font-weight:600;line-height:1;color:light-dark(#3F4C46,#B8C4BE);background:light-dark(#EEF2EF,#222C28);border:1px solid var(--bd);padding:4px 7px;border-radius:5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:rgba(255,255,255,.05);border:1px solid rgba(94,234,212,.18);border-radius:14px;padding:10px 4px}.hs>div{padding:0 10px;display:flex;flex-direction:column;gap:2px}.hs>div+div{border-left:1px solid rgba(255,255,255,.14)}.hs .v{font-size:15px;font-weight:700;white-space:nowrap}.hs .v.hn{color:#FFB4BB}
+.pv{border-radius:20px;overflow:hidden;border:1px solid var(--bd);box-shadow:0 8px 24px rgba(10,92,69,.18);background:var(--card)}
+.pvt{background:#0A5C45;color:#fff;padding:18px 18px 16px;display:flex;flex-direction:column;gap:8px}.pvt .k{font-size:12px;color:#CFE6DC}.pvt .big{font-size:clamp(28px,9vw,34px);font-weight:700;letter-spacing:-.5px;white-space:nowrap;line-height:1.1}
+.pill{font-size:13px;font-weight:700;padding:5px 10px;border-radius:999px;background:#fff;white-space:nowrap}.pill.pdn{color:#D7192F}.pill.pup{color:#0B8A5C}.vh{font-size:15px;color:var(--mut);font-weight:600;letter-spacing:.3px;margin:0 0 -4px}
+.pvs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.st{padding:12px 16px;display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line)}.st:nth-child(odd){border-right:1px solid var(--line)}
+.st .sl{font-size:11px;font-weight:600;color:var(--mut);text-transform:none}.st b{font-size:17px;white-space:nowrap}.st .sh{font-size:11px;color:var(--mut)}
+.tg,.hr{position:relative;overflow:hidden;border-color:light-dark(rgba(13,95,85,.22),rgba(94,234,212,.22));background-color:var(--card);background-image:linear-gradient(light-dark(rgba(13,95,85,.045),rgba(94,234,212,.05)) 1px,transparent 1px),linear-gradient(90deg,light-dark(rgba(13,95,85,.045),rgba(94,234,212,.05)) 1px,transparent 1px),radial-gradient(80% 120% at 100% 0%,light-dark(rgba(45,212,191,.10),rgba(45,212,191,.12)),transparent 60%);background-size:22px 22px,22px 22px,100% 100%}
+.tg::before,.hr::before{content:'';position:absolute;left:16px;right:16px;top:0;height:2px;background:linear-gradient(90deg,#2DD4BF,#38BDF8);opacity:.75;border-radius:0 0 2px 2px}
+.tg>.mr{border-bottom-color:light-dark(rgba(13,95,85,.12),rgba(94,234,212,.12))}
+.hl{display:flex;flex-direction:column;gap:8px}
+.mr{display:grid;grid-template-columns:minmax(0,1fr) auto auto 64px;gap:10px;align-items:center;padding:10px 14px;text-decoration:none;color:inherit;font-size:14px}.mr b{font-size:14px}.mr .q{font-size:12px;color:var(--mut);text-align:right;white-space:nowrap}.mr .v{text-align:right;min-width:72px;white-space:nowrap}.mr .p{font-size:12px;font-weight:700;text-align:right;white-space:nowrap}.mr .p.up{color:var(--up)}.mr .p.dn{color:var(--dn)}.mr.mh{padding:8px 14px 6px;font-size:10px;font-weight:700;color:var(--mut);letter-spacing:.4px;text-transform:uppercase}.mr.mh span{font-size:10px;color:var(--mut);font-weight:700}
+@media(max-width:340px){.hr{grid-template-columns:minmax(0,1fr) auto}.hc2{display:none}}
+.badge{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none;font-size:11px;font-weight:700}
+.tag{width:44px;flex:none;font-size:11px;font-weight:700;text-align:center;padding:4px 0;border-radius:6px}
+.BUY{background:var(--acc2);color:var(--up)}.SELL{background:light-dark(#FDE3E6,#3A1619);color:var(--dn)}.XFR{background:light-dark(#E6EAF5,#1E2640);color:light-dark(#1E3A8A,#9DB4FF)}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.alert{background:var(--warn);color:var(--warnk);border-radius:14px;padding:10px 14px;font-size:12px;display:flex;gap:10px;align-items:center}
+.btn{min-height:46px;border:0;border-radius:12px;background:#0D5F55;color:#fff;font-weight:600;padding:0 16px;cursor:pointer}
+.btn.ghost{background:var(--card);color:var(--acc);border:1px solid var(--acc)}.btn.red{background:#D7192F}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;background:var(--seg);padding:4px;border-radius:12px}
+.seg button{border:0;background:none;border-radius:9px;min-height:36px;font-size:12px;font-weight:600;color:var(--mut);cursor:pointer}.seg .on{background:var(--card);color:var(--ink)}
+.stat{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:3px}.stat b{font-size:18px}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;border-radius:3px}
+.empty{padding:22px 16px;text-align:center;color:var(--mut);font-size:13px}
+.sec{font-size:12px;font-weight:700;color:var(--mut);letter-spacing:.3px}
+input.f,select.f{height:44px;font-size:15px;border:1px solid var(--bd);border-radius:10px;padding:0 10px;font-size:16px;background:var(--card);width:100%}
+label.l{display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:600;color:var(--mut)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+a{color:var(--acc)}
+</style>
+<div class="app">
+<main id="view"><p class="mut">App khul rahi hai…</p></main>
+<style>
+nav.tb{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:8px 0 calc(8px + env(safe-area-inset-bottom));z-index:5}
+nav.tb a{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:var(--mut);text-decoration:none;min-height:44px;justify-content:center}
+nav.tb a.on{color:var(--acc)}nav.tb a.on svg{background:var(--acc2);border-radius:10px;padding:3px 12px;box-sizing:content-box}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:flex-end;justify-content:center;z-index:9}.ov.open{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px;display:flex;flex-direction:column;gap:12px}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:13px;display:none;z-index:10}
+</style>
+<nav class="tb" id="tb"></nav>
+</div>
+<div class="ov" id="ov"><form class="sheet" id="sheet"></form></div>
+<div class="toast" id="toast"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const N=(v,d=0)=>{const n=+v;return isFinite(n)?n:d};
+const fmt=(n,dp=0)=>(n<0?'−':'')+Math.abs(n).toLocaleString('en-IN',{minimumFractionDigits:dp,maximumFractionDigits:dp});
+const sg=n=>(n>0?'+':'')+fmt(n);
+const pct=n=>isFinite(n)?(n>0?'+':'')+(n*100).toFixed(1)+'%':'—';
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const dshow=d=>{if(!d)return'—';const[y,m,da]=d.split('-');return +da+' '+MON[+m-1]+' '+y};
+const today=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const ic=p=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const I={home:'<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/>',pie:'<path d="M12 3v9h9"/><circle cx="12" cy="12" r="9"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',coin:'<circle cx="12" cy="12" r="8"/><path d="M12 8v8"/>',more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',plus:'<path d="M12 5v14M5 12h14"/>',swap:'<path d="M7 7h12l-3-3M17 17H5l3 3"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',back:'<path d="M15 18l-6-6 6-6"/>',alert:'<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',chev:'<path d="M9 6l6 6-6 6"/>',layers:'<path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/>',flask:'<path d="M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3"/>',bank:'<path d="M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/>',bolt:'<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',drop:'<path d="M12 3s6 7 6 11a6 6 0 01-12 0c0-4 6-11 6-11z"/>',box:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>'};
+const PAL=[['#E3EFE9','#0B6B4F'],['#E6EAF5','#1E3A8A'],['#FCEFD9','#8A5300'],['#F1E8F8','#6B2FA0'],['#FBE4D6','#9A3608'],['#E2F1F5','#0E5A6B']];
+const secIcon=s=>{s=(s||'').toLowerCase();return s.includes('etf')?I.layers:s.includes('bank')?I.bank:s.includes('power')||s.includes('energy')?I.bolt:s.includes('oil')||s.includes('gas')||s.includes('refin')?I.drop:s.includes('chem')||s.includes('pharma')||s.includes('fert')?I.flask:I.box};
+const hashCol=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return PAL[h%PAL.length]};
+
+const S={trades:[],dividends:[],transfers:[],charges:[],actions:[],stocks:[],accounts:[],pending:[],settings:{conc:0.25,stale:7}};
+const COLS=['trades','dividends','transfers','charges','actions','stocks','accounts','pending'];
+let db=null,ready=false,acct='all',ui={hq:'',hs:'value',hclosed:false,hsec:'',htype:'',hsha:'',tacct:'all',ttype:'',tmon:'',tq:'',tlim:60,dyear:'',stab:'trades'},C=null,desk=null;
+
+function acctName(id){const a=S.accounts.find(x=>x.id===id);return a?(a.short||a.name||id):id||'—'}
+function stockOf(s){return S.stocks.find(x=>x.id===s||x.sym===s)||{}}
+
+function compute(){
+ const st={};const g=s=>st[s]||(st[s]={sym:s,qty:0,cost:0,bought:0,sold:0,buyCost:0,real:0,realA:{},gdiv:0,dtax:0,ndiv:0,ndivA:{},acct:{},accC:{},since:null});
+ const ev=[...S.trades.map(o=>({k:'t',o})),...S.actions.filter(a=>a.include!==false).map(o=>({k:'a',o})),...S.transfers.map(o=>({k:'x',o}))].sort((a,b)=>(a.o.date||'')<(b.o.date||'')?-1:(a.o.date||'')>(b.o.date||'')?1:(a.k==='a')-(b.k==='a'));
+ for(const{k,o}of ev){if(!o.sym)continue;const s=g(o.sym),A=s.acct,AC=s.accC;
+  if(k==='t'){const q=N(o.qty),gr=q*N(o.price),f=N(o.fees)+N(o.taxes),a=o.acct;
+   if(o.type==='SELL'){const aq=N(A[a]),avg=aq>1e-9?N(AC[a])/aq:(s.qty>1e-9?s.cost/s.qty:0),r=gr-f-avg*q;s.real+=r;s.realA[a]=(s.realA[a]||0)+r;AC[a]=N(AC[a])-avg*q;A[a]=aq-q;s.qty-=q;s.cost-=avg*q;s.sold+=q;if(Math.abs(A[a])<1e-6){A[a]=0;AC[a]=0}}
+   else{if(s.qty<=1e-9)s.since=o.date;A[a]=N(A[a])+q;AC[a]=N(AC[a])+gr+f;s.qty+=q;s.cost+=gr+f;s.bought+=q;s.buyCost+=gr+f}
+   if(Math.abs(s.qty)<1e-6){s.qty=0;s.cost=0}}
+  else if(k==='a'){const f=N(o.factor),m=o.action==='SPLIT'?f:1+f/100;if(m>0){s.qty*=m;for(const a in A)A[a]*=m}}
+  else{const q=N(o.qty),fq=N(A[o.from]),c=fq>1e-9?N(AC[o.from])*Math.min(1,q/fq):0;A[o.from]=fq-q;AC[o.from]=N(AC[o.from])-c;A[o.to]=N(A[o.to])+q;AC[o.to]=N(AC[o.to])+c}}
+ for(const d of S.dividends){if(!d.sym)continue;const s=g(d.sym),n=N(d.gross)-N(d.tax)-N(d.other);s.gdiv+=N(d.gross);s.dtax+=N(d.tax)+N(d.other);s.ndiv+=n;s.ndivA[d.acct]=(s.ndivA[d.acct]||0)+n}
+ const stale=N(S.settings.stale,7),now=new Date(today());
+ const list=Object.values(st).map(s=>{const m=stockOf(s.sym),price=N(m.price,NaN),qA=acct==='all'?s.qty:N(s.acct[acct]),costA=acct==='all'?s.cost:N(s.accC[acct]),avg=qA>1e-9?costA/qA:0,has=isFinite(price)&&price>0,val=has?qA*price:0,unr=has?val-costA:0,realA=acct==='all'?s.real:N(s.realA[acct]),divA=acct==='all'?s.ndiv:N(s.ndivA[acct]);
+  const old=m.priceDate?(now-new Date(m.priceDate))/864e5>stale:true;
+  return{...s,name:m.name||'',sector:m.sector||'',type:m.assetType||'Stock',sha:m.shariah||'',price:has?price:null,priceDate:m.priceDate||'',qA,avg,costA,val,unr,realA,divA,net:unr+realA+divA,missing:qA>0&&!has,stale:qA>0&&has&&old}});
+ const open=list.filter(s=>s.qA>1e-9),tot=open.reduce((a,s)=>a+s.val,0);
+ for(const s of list)s.w=tot>0?s.val/tot:0;
+ const chg=S.charges.filter(c=>acct==='all'||c.acct===acct).reduce((a,c)=>a+N(c.amount)+N(c.tax),0);
+ C={list,open,tot,cost:open.reduce((a,s)=>a+s.costA,0),real:list.reduce((a,s)=>a+s.realA,0),div:list.reduce((a,s)=>a+s.divA,0),unr:open.reduce((a,s)=>a+s.unr,0),chg,missing:open.filter(s=>s.missing).length,stale:open.filter(s=>s.stale).length,conc:open.filter(s=>s.w>N(S.settings.conc,.25))};
+ C.netRet=C.unr+C.real+C.div-chg;
+}
+
+function nav(){const r=route().split('-')[0],t=[['home','Home',I.home],['holdings','Holdings',I.pie],['trades','Trades',I.list],['dividends','Dividends',I.coin],['more','More',I.more]];
+ $('#tb').innerHTML=t.map(([h,l,i])=>`<a href="#${h}" class="${r===h||(h==='holdings'&&r==='stock')||(h==='more'&&['accounts','charges','transfers','actions','stocks','settings','import'].includes(r))?'on':''}">${ic(i)}${l}</a>`).join('')}
+function route(){return (location.hash||'#home').slice(1)||'home'}
+function acctChips(){return `<div class="chips">${[['all','Sab'],...S.accounts.map(a=>[a.id,a.short||a.name])].map(([v,l])=>`<button type="button" class="chip ${acct===v?'on':''}" data-acct="${esc(v)}">${esc(l)}</button>`).join('')}</div>`}
+function badge(s){const[bg,fg]=hashCol(s.sector||s.sym);return `<span class="badge" style="background:${bg};color:${fg}">${ic(secIcon(s.sector))}</span>`}
+const shortSec=x=>{x=String(x).split('/')[0].replace(/\s*-\s*Diversified/i,'').trim();return x.length>14?x.slice(0,13)+'…':x};
+function mono(s){const[bg,fg]=hashCol(s.sym);return `<span class="badge" aria-hidden="true" style="background:${bg};color:${fg};font-size:13px;letter-spacing:.3px">${esc(s.sym.slice(0,2))}</span>`}
+function miniRow(s){const p=s.costA?s.unr/s.costA:0,cls=s.unr>0?'up':s.unr<0?'dn':'';return `<a class="mr" href="#stock-${esc(s.sym)}"><b>${esc(s.sym)}</b><span class="q">${fmt(s.qA)}</span><b class="v">${s.price?fmt(s.val):'—'}</b><span class="p ${cls}">${s.price?(s.unr<0?'▾':'▴')+' '+(Math.abs(p)*100).toFixed(1)+'%':''}</span></a>`}
+function holdRow(s){const p=s.costA?s.unr/s.costA:0,cls=s.unr>0?'up':s.unr<0?'dn':'';return `<a class="hr" href="#stock-${esc(s.sym)}"><div class="hc1"><b>${esc(s.sym)}</b>${s.sector?`<span class="sct">${esc(shortSec(s.sector))}</span>`:''}<span class="mut" style="font-size:13px">${fmt(s.qA)} shares</span></div><div class="hc2"><span>Curr: <b>${s.price?fmt(s.price,2):'—'}</b></span><span>Avg: <b>${fmt(s.avg,2)}</b></span><span>Inv: <b>${fmt(s.costA)}</b></span></div><div class="hc3"><b>${s.price?fmt(s.val,1):'Rate?'}</b>${s.price?`<span class="${cls}">${s.unr<0?'▾':'▴'} ${fmt(Math.abs(s.unr),1)}</span><span class="${cls}">(${(Math.abs(p)*100).toFixed(2)}%)</span>`:''}</div></a>`}
+const back=h=>`<a href="#${h}" aria-label="Wapas" class="badge" style="background:var(--card);color:var(--ink);width:44px;height:44px">${ic(I.back)}</a>`;
+const emptyMsg='Abhi koi entry nahi. Claude aap ke kehne par sheet se saari entries daal dega, ya + button se khud karein.';
+
+function vHome(){const pend=S.pending.length;const top=[...C.open].sort((a,b)=>b.val-a.val);
+ return `${pend?`<div class="row">`:''}${pend?`<a href="#import" class="chip" style="background:var(--warn);color:var(--warnk);display:flex;align-items:center;gap:6px;text-decoration:none">${ic(I.mail)}${pend} nayi entries</a></div>`:''}
+ ${acctChips()}
+ <div class="hero"><div class="k" style="font-size:12px">Portfolio value</div><div class="big">Rs ${fmt(C.tot)}</div>
+ <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:-4px"><span class="pill ${C.netRet<0?'pdn':'pup'}">${C.netRet<0?'▼':'▲'} Rs ${fmt(Math.abs(C.netRet))} · ${C.cost?(Math.abs(C.netRet)/C.cost*100).toFixed(2):'0.00'}%</span><span class="k">net return</span></div>
+ <div class="hs">${[['Cost basis',C.cost,0],['Realized',C.real,1],['Dividends',C.div,0]].map(([l,v,m])=>`<div><div class="k">${l}</div><div class="v ${m&&v<0?'hn':''}">${m&&v>0?'+':''}${fmt(v)}</div></div>`).join('')}</div></div>
+ ${C.missing||C.stale||C.conc.length?`<div class="alert">${ic(I.alert)}<span style="flex:1">${C.missing?`<b>${C.missing} shares ka rate missing.</b> `:''}${C.stale?`${C.stale} ke rate purane. `:''}${C.conc.length?`<b>Ek share mein zyada paisa:</b> ${[...C.conc].sort((a,b)=>b.w-a.w).map(s=>esc(s.sym)+' '+Math.round(s.w*100)+'%').join(', ')} (had ${Math.round(N(S.settings.conc,.25)*100)}%)`:''}</span></div>`:''}
+ <div class="g3"><button type="button" class="qa" data-form="trade">${ic(I.plus)}Trade</button><button type="button" class="qa" data-form="dividend">${ic(I.coin)}Dividend</button><button type="button" class="qa" data-form="transfer">${ic(I.swap)}Transfer</button></div>
+ <div class="row sb"><h2>Meri holdings</h2><a href="#holdings" style="font-size:13px;font-weight:600;text-decoration:none">${C.open.length} shares</a></div>
+ <div class="card list tg">${top.length?`<div class="mr mh"><span>Share</span><span class="q">Qty</span><span class="v">Value</span><span class="p">P/L</span></div>`+top.map(miniRow).join(''):`<div class="card empty">${ready?emptyMsg:'Data aa raha hai…'}</div>`}</div>`}
+
+function vHoldings(){let L=(ui.hclosed?C.list.filter(s=>s.qA<=1e-9&&(s.bought>0)):C.open).filter(s=>(!ui.hq||(s.sym+' '+s.name).toLowerCase().includes(ui.hq.toLowerCase())));
+ const k={value:s=>-s.val,pl:s=>-s.net,name:s=>s.sym,w:s=>-s.w}[ui.hs];L.sort((a,b)=>{const x=k(a),y=k(b);return x<y?-1:x>y?1:0});
+ return `<div class="row sb"><h1>Holdings</h1><span class="mut">${C.open.length} shares · ${C.list.length-C.open.length} band</span></div>
+ <input class="f" id="hq" placeholder="Share ya company dhoondein" aria-label="Share dhoondein" value="${esc(ui.hq)}">
+ ${acctChips()}
+ <div class="seg"><button type="button" data-hc="0" class="${ui.hclosed?'':'on'}">Abhi paas hain</button><button type="button" data-hc="1" class="${ui.hclosed?'on':''}">Band (bech diye)</button></div>
+ ${!ui.hclosed&&L.length?`<div class="hl">${L.map(holdRow).join('')}</div>`:''} <div class="card list" ${!ui.hclosed&&L.length?'hidden':''}>${ui.hclosed&&L.length?L.map(s=>`<a class="it" href="#stock-${esc(s.sym)}" style="flex-direction:column;align-items:stretch;gap:6px;text-decoration:none;color:inherit">
+ <div class="row sb"><span class="t">${esc(s.sym)} <span class="s" style="font-weight:500">${esc(s.sector)}</span></span><span class="t">${ui.hclosed?'':s.price?fmt(s.val):'—'}</span></div>
+ <div class="row sb s"><span>${ui.hclosed?'Realized '+sg(s.realA)+' · Div '+fmt(s.divA):fmt(s.qA)+' · Avg '+fmt(s.avg,2)+' · Rate '+(s.price?fmt(s.price,2):'?')}</span><span style="font-weight:600" class="${s.net>0?'up':s.net<0?'dn':''}">${ui.hclosed?sg(s.net):s.price?pct(s.costA?s.unr/s.costA:0):'Rate missing'}</span></div>
+ ${ui.hclosed?'':`<div class="row"><div class="bar" style="flex:1"><i style="width:${Math.round(s.w*100)}%;background:${s.unr<0?'var(--dn)':'var(--up)'}"></i></div><span class="s" style="width:130px;text-align:right">${Object.entries(s.acct).filter(([,q])=>q>1e-9).map(([a,q])=>esc(acctName(a))+' '+fmt(q)).join(' · ')}</span></div>`}</a>`).join(''):`<div class="empty">${C.list.length?'Is filter mein kuch nahi.':emptyMsg}</div>`}</div>`}
+
+function vStock(sym){const s=C.list.find(x=>x.sym===sym)||{sym,qty:0,qA:0,avg:0,costA:0,acct:{},realA:0,divA:0,unr:0,net:0},m=stockOf(sym);
+ const T=S.trades.filter(t=>t.sym===sym).sort((a,b)=>a.date<b.date?1:-1),D=S.dividends.filter(d=>d.sym===sym).sort((a,b)=>a.date<b.date?1:-1),X=S.transfers.filter(d=>d.sym===sym).sort((a,b)=>a.date<b.date?1:-1),Ch=S.charges.filter(d=>d.sym===sym);
+ const tabs={trades:[T,t=>rowTrade(t)],dividends:[D,d=>rowDiv(d)],transfers:[X,x=>rowXfr(x)],charges:[Ch,c=>rowChg(c)]};const[arr,fn]=tabs[ui.stab];
+ return `<div class="row">${back('holdings')}<div style="flex:1"><h1 style="font-size:20px">${esc(sym)}</h1><div class="mut">${esc(m.name||'')}${m.sector?' · '+esc(m.sector):''}${s.since?' · '+dshow(s.since)+' se':''}</div></div><button type="button" class="chip" data-form="stock" data-id="${esc(sym)}">Edit / rate</button></div>
+ <div class="g2"><div class="stat"><span class="mut">Kul shares</span><b>${fmt(s.qA)}</b><span class="mut">${Object.entries(s.acct||{}).filter(([,q])=>q>1e-9).map(([a,q])=>esc(acctName(a))+' '+fmt(q)).join(' · ')||'—'}</span></div>
+ <div class="stat"><span class="mut">Average cost</span><b>Rs ${fmt(s.avg,2)}</b><span class="mut">Fees aur tax shamil</span></div>
+ <div class="stat" style="${s.price?'':'background:var(--warn);color:var(--warnk)'}"><span class="mut" style="color:inherit">Rate</span><b>${s.price?'Rs '+fmt(s.price,2):'Missing'}</b><span class="mut" style="color:inherit">${s.price?dshow(s.priceDate)+' · Value '+fmt(s.val):'Edit / rate se daalein'}</span></div>
+ <div class="stat"><span class="mut">Net return</span><b class="${s.net>0?'up':s.net<0?'dn':''}">${sg(s.net)}</b><span class="mut">Unreal ${sg(s.unr)} · Real ${sg(s.realA)} · Div ${fmt(s.divA)}</span></div></div>
+ <div class="seg">${[['trades','Trades'],['dividends','Dividends'],['transfers','Transfers'],['charges','Charges']].map(([v,l])=>`<button type="button" data-stab="${v}" class="${ui.stab===v?'on':''}">${l}</button>`).join('')}</div>
+ <div class="card list">${arr.length?arr.map(fn).join(''):'<div class="empty">Koi entry nahi</div>'}</div>
+ <div class="g2"><button type="button" class="btn" data-form="trade" data-sym="${esc(sym)}">+ Trade</button><button type="button" class="btn ghost" data-form="transfer" data-sym="${esc(sym)}">IAS mein bhejein</button></div>`}
+
+const rowTrade=t=>`<button type="button" class="it" data-form="trade" data-id="${esc(t.id)}"><span class="tag ${t.type==='SELL'?'SELL':'BUY'}">${t.type==='SELL'?'SELL':'BUY'}</span><div style="flex:1"><div class="t">${esc(t.sym)} · ${fmt(N(t.qty))} @ ${fmt(N(t.price),2)}</div><div class="s">${dshow(t.date)} · ${esc(acctName(t.acct))} · ${esc(t.source||'Khud')}</div></div><span class="t ${t.type==='SELL'?'up':''}" style="white-space:nowrap">${t.type==='SELL'?'+':'−'}${fmt(N(t.qty)*N(t.price)+(t.type==='SELL'?-1:1)*(N(t.fees)+N(t.taxes)))}</span></button>`;
+const rowDiv=d=>`<button type="button" class="it" data-form="dividend" data-id="${esc(d.id)}"><div style="flex:1"><div class="t">${esc(d.sym)}</div><div class="s">${dshow(d.date)} · Gross ${fmt(N(d.gross),2)} · WHT ${fmt(N(d.tax),2)} · ${esc(acctName(d.acct))}</div></div><span class="t up">+${fmt(N(d.gross)-N(d.tax)-N(d.other),2)}</span></button>`;
+const rowXfr=x=>`<button type="button" class="it" data-form="transfer" data-id="${esc(x.id)}"><span class="tag XFR">IAS</span><div style="flex:1"><div class="t">${esc(x.sym)} · ${fmt(N(x.qty))}</div><div class="s">${dshow(x.date)} · ${esc(acctName(x.from))} → ${esc(acctName(x.to))}</div></div></button>`;
+const rowChg=c=>`<button type="button" class="it" data-form="charge" data-id="${esc(c.id)}"><div style="flex:1"><div class="t">${esc(c.type||'Charge')}${c.sym?' · '+esc(c.sym):''}</div><div class="s">${dshow(c.date)} · ${esc(acctName(c.acct))}${c.desc?' · '+esc(c.desc):''}</div></div><span class="t">${fmt(N(c.amount)+N(c.tax),2)}</span></button>`;
+
+function vTrades(){let L=S.trades.filter(t=>(ui.tacct==='all'||t.acct===ui.tacct)&&(!ui.ttype||t.type===ui.ttype)&&(!ui.tmon||(t.date||'').startsWith(ui.tmon))&&(!ui.tq||(t.sym||'').toLowerCase().includes(ui.tq.toLowerCase()))).sort((a,b)=>(a.date||'')<(b.date||'')?1:-1);
+ const b=L.filter(t=>t.type!=='SELL'),sl=L.filter(t=>t.type==='SELL'),mons=[...new Set(S.trades.map(t=>(t.date||'').slice(0,7)).filter(Boolean))].sort().reverse();
+ let html='',last='';for(const t of L.slice(0,ui.tlim)){const m=(t.date||'').slice(0,7);if(m!==last){if(last)html+='</div>';html+=`<div class="sec">${m?MON[+m.slice(5)-1].toUpperCase()+' '+m.slice(0,4):'BINA DATE'}</div><div class="card list">`;last=m}html+=rowTrade(t)}if(last)html+='</div>';
+ return `<div class="row sb"><div><h1>Trades</h1><div class="mut">${S.trades.length} entries · ${S.trades.filter(t=>t.type!=='SELL').length} buy · ${S.trades.filter(t=>t.type==='SELL').length} sell</div></div><button type="button" class="btn" data-form="trade">+ Nayi trade</button></div>
+ <div class="seg">${[['all','Sab'],...S.accounts.map(a=>[a.id,a.short||a.name])].map(([v,l])=>`<button type="button" data-tacct="${esc(v)}" class="${ui.tacct===v?'on':''}">${esc(l)}</button>`).join('')}</div>
+ <div class="seg">${[['','Buy + Sell'],['BUY','Sirf Buy'],['SELL','Sirf Sell']].map(([v,l])=>`<button type="button" data-tt="${v}" class="${ui.ttype===v?'on':''}">${l}</button>`).join('')}</div>
+ <div class="g2"><select class="f" id="tmon" aria-label="Mahina"><option value="">Sab mahine</option>${mons.map(m=>`<option value="${m}" ${ui.tmon===m?'selected':''}>${MON[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join('')}</select><input class="f" id="tq" placeholder="Share dhoondein" aria-label="Share" value="${esc(ui.tq)}"></div>
+ <div class="g3"><div class="stat"><span class="mut">Kharida</span><b style="font-size:15px">${fmt(b.reduce((a,t)=>a+N(t.qty)*N(t.price),0))}</b></div><div class="stat"><span class="mut">Becha</span><b style="font-size:15px">${fmt(sl.reduce((a,t)=>a+N(t.qty)*N(t.price),0))}</b></div><div class="stat"><span class="mut">Fees + tax</span><b style="font-size:15px">${fmt(L.reduce((a,t)=>a+N(t.fees)+N(t.taxes),0))}</b></div></div>
+ ${L.length?html:`<div class="card empty">${S.trades.length?'Is filter mein koi trade nahi.':emptyMsg}</div>`}
+ ${L.length>ui.tlim?`<button type="button" class="btn ghost" id="tmore">Aur dikhayein (${L.length-ui.tlim} baaqi)</button>`:''}`}
+
+function vDividends(){const yrs=[...new Set(S.dividends.map(d=>(d.date||'').slice(0,4)).filter(Boolean))].sort().reverse();const L=S.dividends.filter(d=>(!ui.dyear||(d.date||'').startsWith(ui.dyear))&&(acct==='all'||d.acct===acct)).sort((a,b)=>(a.date||'')<(b.date||'')?1:-1);
+ const g=L.reduce((a,d)=>a+N(d.gross),0),t=L.reduce((a,d)=>a+N(d.tax)+N(d.other),0),by={};for(const d of L)by[d.sym]=(by[d.sym]||0)+N(d.gross)-N(d.tax)-N(d.other);const top=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,5),mx=top[0]?top[0][1]:1;
+ return `<div class="row sb"><div><h1>Dividends</h1><div class="mut">${L.length} entries</div></div><button type="button" class="btn" data-form="dividend">+ Dividend</button></div>
+ ${acctChips()}
+ <div class="seg"><button type="button" data-dy="" class="${ui.dyear?'':'on'}">Sab saal</button>${yrs.map(y=>`<button type="button" data-dy="${y}" class="${ui.dyear===y?'on':''}">${y}</button>`).join('')}</div>
+ <div class="hero" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr))"><div><div class="k">Gross</div><div class="v" style="font-size:16px">${fmt(g)}</div></div><div><div class="k">Tax / WHT</div><div class="v" style="font-size:16px">${fmt(t)}</div></div><div><div class="k">Net mila</div><div class="v" style="font-size:16px">${fmt(g-t)}</div></div></div>
+ ${top.length?`<div class="card" style="padding:14px;display:flex;flex-direction:column;gap:10px"><b style="font-size:13px">Kis ne sab se zyada diya</b>${top.map(([s,v])=>`<div class="row"><span style="width:72px;font-size:12px;font-weight:600">${esc(s)}</span><div class="bar" style="flex:1;height:10px"><i style="width:${Math.max(2,v/mx*100)}%;background:var(--acc)"></i></div><span style="width:60px;text-align:right;font-size:12px;font-weight:600">${fmt(v)}</span></div>`).join('')}</div>`:''}
+ <div class="card list">${L.length?L.map(rowDiv).join(''):`<div class="empty">${emptyMsg}</div>`}</div>`}
+
+function vImport(){const P=S.pending.sort((a,b)=>(a.date||'')<(b.date||'')?1:-1),rec=S.trades.filter(t=>/email/i.test(t.source||'')).sort((a,b)=>(a.date||'')<(b.date||'')?1:-1).slice(0,8);
+ return `<div class="row">${back('more')}<div><h1 style="font-size:20px">Email se entries</h1><div class="mut">Zafar, KTrade ledgers aur CDC dividend summary</div></div></div>
+ <div class="card" style="padding:14px;display:flex;flex-direction:column;gap:8px"><div class="row sb"><b>Check karni hain</b><span class="mut">${P.length}</span></div>
+ ${P.length?P.map(p=>`<div class="row" style="border-top:1px solid var(--line);padding-top:8px"><span class="tag ${p.kind==='dividend'?'XFR':p.type==='SELL'?'SELL':'BUY'}">${p.kind==='dividend'?'DIV':p.type==='SELL'?'SELL':'BUY'}</span><div style="flex:1"><div class="t" style="font-size:13px;font-weight:600">${esc(p.sym)} · ${p.kind==='dividend'?'Gross '+fmt(N(p.gross),2):fmt(N(p.qty))+' @ '+fmt(N(p.price),2)}</div><div class="s" style="font-size:11px;color:var(--dn)">${dshow(p.date)} · ${esc(acctName(p.acct))} · ${esc(p.reason||'Duplicate ho sakti hai')}</div></div><button type="button" class="chip" data-approve="${esc(p.id)}">Save</button><button type="button" class="chip" data-reject="${esc(p.id)}">Hatayein</button></div>`).join(''):'<div class="mut">Sab saaf hai. Pakki entries khud save ho jati hain, sirf shak wali yahan aati hain.</div>'}</div>
+ <div class="sec">HAAL MEIN EMAIL SE AAYI</div><div class="card list">${rec.length?rec.map(rowTrade).join(''):'<div class="empty">Abhi koi nahi</div>'}</div>`}
+
+function vMore(){const sec={};for(const s of C.open)sec[s.sector||'Other']=(sec[s.sector||'Other']||0)+s.val;const SE=Object.entries(sec).sort((a,b)=>b[1]-a[1]),cols=['#0B6B4F','#5B8DEF','#F2A93B','#B07CF0','#E46F4D','#3FB6C8','#8A9A93'];
+ const items=[['accounts','Accounts',S.accounts.map(a=>a.short||a.name).join(', ')||'—'],['transfers','IAS transfers',S.transfers.length+' entries'],['charges','Account charges','Rs '+fmt(S.charges.reduce((a,c)=>a+N(c.amount)+N(c.tax),0))],['actions','Corporate actions','Bonus aur split · '+S.actions.length],['stocks','Shares aur rates',S.stocks.length+' shares'],['import','Email se entries',S.pending.length?S.pending.length+' check karni hain':'Sab saaf'],['settings','Settings','Had '+Math.round(N(S.settings.conc,.25)*100)+'% · rate '+N(S.settings.stale,7)+' din']];
+ return `<h1>More</h1>
+ <div class="card" style="padding:14px;display:flex;flex-direction:column;gap:10px"><b>Sector ke hisaab se</b>${C.tot>0?`<div style="display:flex;height:14px;border-radius:7px;overflow:hidden">${SE.map(([,v],i)=>`<i style="width:${v/C.tot*100}%;background:${cols[i%cols.length]}"></i>`).join('')}</div><div class="chips" style="gap:4px 14px;font-size:12px">${SE.map(([k,v],i)=>`<span><span style="color:${cols[i%cols.length]}">●</span> ${esc(k)} ${Math.round(v/C.tot*100)}%</span>`).join('')}</div>`:'<span class="mut">Rate aur holdings aane ke baad chart banega</span>'}
+ ${C.conc.length?`<span style="font-size:12px;font-weight:600" class="dn">${C.conc.map(s=>esc(s.sym)).join(', ')} ${Math.round(N(S.settings.conc,.25)*100)}% ki had se zyada</span>`:''}</div>
+ <div class="card list">${items.map(([h,t,s])=>`<a class="it" href="#${h}" style="text-decoration:none;color:inherit"><div style="flex:1"><div class="t">${t}</div><div class="s">${esc(s)}</div></div>${ic(I.chev)}</a>`).join('')}</div>
+ <div class="g2"><button type="button" class="btn" id="exp">Excel backup</button><button type="button" class="btn ghost" id="inst" hidden>App install karein</button></div>
+ <p class="mut" id="expmsg">Backup mein saari entries alag tabs mein aati hain.</p>`}
+
+function vSimple(kind){const cfg={accounts:['Accounts',S.accounts,a=>`<button type="button" class="it" data-form="account" data-id="${esc(a.id)}">${badge({sector:'bank',sym:a.id})}<div style="flex:1"><div class="t">${esc(a.name||a.id)}</div><div class="s">${esc(a.id)} · ${esc(a.type||'')}</div></div><span class="t">${fmt(C.list.reduce((x,s)=>x+N(s.acct[a.id])*(s.price||0),0))}</span></button>`,'account'],
+ transfers:['IAS transfers',[...S.transfers].sort((a,b)=>(a.date||'')<(b.date||'')?1:-1),rowXfr,'transfer'],charges:['Account charges',[...S.charges].sort((a,b)=>(a.date||'')<(b.date||'')?1:-1),rowChg,'charge'],
+ actions:['Corporate actions',[...S.actions].sort((a,b)=>(a.date||'')<(b.date||'')?1:-1),a=>`<button type="button" class="it" data-form="action" data-id="${esc(a.id)}"><span class="tag XFR">${a.action==='SPLIT'?'SPLIT':'BONUS'}</span><div style="flex:1"><div class="t">${esc(a.sym)} · ${a.action==='SPLIT'?fmt(N(a.factor),2)+' guna':fmt(N(a.factor),2)+'%'}</div><div class="s">${dshow(a.date)}${a.include===false?' · shamil nahi':''}</div></div></button>`,'action'],
+ stocks:['Shares aur rates',[...S.stocks].sort((a,b)=>(a.id||'')<(b.id||'')?-1:1),m=>`<button type="button" class="it" data-form="stock" data-id="${esc(m.id)}"><div style="flex:1"><div class="t">${esc(m.id)} <span class="s" style="font-weight:500">${esc(m.sector||'')}</span></div><div class="s">${esc(m.name||'')} · ${esc(m.shariah||'—')}</div></div><div class="rt"><span class="t">${m.price?fmt(N(m.price),2):'—'}</span><span class="s">${dshow(m.priceDate)}</span></div></button>`,'stock']}[kind];
+ const[t,L,fn,form]=cfg;const note={transfers:'Transfer buy ya sell nahi hota, average waisa hi rehta hai. Sirf account badalta hai.',actions:'Split: guna likhein (2 = 2-for-1). Bonus: percent likhein (20 = 20%). Average khud theek ho jata hai.',stocks:'Rate shaam ko Claude khud update karega. Yahan khud bhi badal sakte hain.',charges:'Woh charges jo kisi trade ke baghair lagte hain, jaise custody fee.'}[kind];
+ return `<div class="row sb"><div class="row">${back('more')}<h1 style="font-size:20px">${t}</h1></div><button type="button" class="btn" data-form="${form}">+ Naya</button></div>${note?`<p class="mut" style="margin:0">${note}</p>`:''}<div class="card list">${L.length?L.map(fn).join(''):'<div class="empty">Abhi kuch nahi</div>'}</div>`}
+
+function vSettings(){return `<div class="row">${back('more')}<h1 style="font-size:20px">Settings</h1></div>
+ <div class="card" style="padding:14px;display:flex;flex-direction:column;gap:12px"><label class="l">Ek share ki zyada se zyada had (%)<input class="f" id="sconc" type="number" inputmode="decimal" value="${Math.round(N(S.settings.conc,.25)*100)}"></label><label class="l">Rate kitne din baad purana mana jaye<input class="f" id="sstale" type="number" inputmode="numeric" value="${N(S.settings.stale,7)}"></label><button type="button" class="btn" id="ssave">Save</button></div><div class="card" style="padding:14px;margin-top:12px"><button type="button" class="btn ghost" onclick="psxLogout()" style="width:100%">Logout</button></div>`}
+
+function render(){if(!db)return;if(!C)compute();const r=route();let h;
+ if(r.startsWith('stock-'))h=vStock(r.slice(6));else h=({home:vHome,holdings:vHoldings,trades:vTrades,dividends:vDividends,more:vMore,import:vImport,settings:vSettings}[r]||(['accounts','transfers','charges','actions','stocks'].includes(r)?()=>vSimple(r):vHome))();
+ const a=document.activeElement,fid=a&&a.id,pos=a&&a.selectionStart;$('#view').innerHTML=h;nav();
+ if(fid){const e=document.getElementById(fid);if(e&&e.tagName==='INPUT'){e.focus();try{e.setSelectionRange(pos,pos)}catch(_){}}}
+ const ib=$('#inst');if(ib&&desk&&desk.install){desk.install.state().then(s=>{if(s==='available'){ib.hidden=false;ib.textContent='App install karein'}else if(s==='installed'&&desk.install.open){ib.hidden=false;ib.textContent='Installed app kholein'}}).catch(()=>{})}}
+
+/* forms */
+const opts=(L,v)=>L.map(o=>{const[val,l]=Array.isArray(o)?o:[o,o];return `<option value="${esc(val)}" ${String(v??'')===String(val)?'selected':''}>${esc(l)}</option>`}).join('');
+const accOpts=()=>S.accounts.map(a=>[a.id,a.name||a.id]);
+const F={trade:{col:'trades',title:'Trade',f:[['date','Date','date'],['sym','Share (symbol)','sym'],['type','Buy / Sell','sel',['BUY','SELL']],['acct','Account','sel',accOpts],['qty','Quantity','num'],['price','Rate (PKR)','num'],['fees','Brokerage / fees','num'],['taxes','Tax / FED / other','num'],['notes','Notes','text']]},
+ dividend:{col:'dividends',title:'Dividend',f:[['date','Date','date'],['sym','Share','sym'],['acct','Account','sel',accOpts],['gross','Gross dividend','num'],['tax','Tax / WHT','num'],['other','Doosre charges','num'],['ref','Reference','text'],['notes','Notes','text']]},
+ transfer:{col:'transfers',title:'IAS transfer',f:[['date','Date','date'],['sym','Share','sym'],['qty','Quantity','num'],['from','Se (account)','sel',accOpts],['to','Mein (account)','sel',accOpts],['ref','Reference','text'],['notes','Notes','text']]},
+ charge:{col:'charges',title:'Account charge',f:[['date','Date','date'],['acct','Account','sel',accOpts],['sym','Share (agar ho)','sym'],['type','Qisam','sel',['Monthly Custody Fee','CDC Fee','Annual Fee','Other']],['desc','Tafseel','text'],['amount','Raqam','num'],['tax','Tax','num'],['notes','Notes','text']]},
+ action:{col:'actions',title:'Corporate action',f:[['date','Date','date'],['sym','Share','sym'],['action','Qisam','sel',[['BONUS','Bonus (%)'],['SPLIT','Split (guna)']]],['factor','Factor / bonus %','num'],['include','Hisaab mein shamil?','sel',[['yes','Haan'],['no','Nahi']]],['notes','Notes','text']]},
+ stock:{col:'stocks',title:'Share',key:'sym',f:[['sym','Symbol','sym'],['name','Company','text'],['sector','Sector','text'],['assetType','Stock / ETF','sel',['Stock','ETF']],['shariah','Shariah','sel',[['','—'],'Compliant','Non-Compliant']],['price','Aaj ka rate','num'],['priceDate','Rate ki date','date']]},
+ account:{col:'accounts',title:'Account',key:'id',f:[['id','Account ID','text'],['short','Chhota naam','text'],['name','Broker / naam','text'],['type','Qisam','sel',['Broker','CDC Investor']]]}};
+function openForm(kind,id,sym){const d=F[kind],cur=id?(S[d.col].find(x=>x.id===id)||{}):{};const v=k=>k==='sym'&&kind==='stock'?(cur.id||''):k==='include'?(cur.include===false?'no':'yes'):cur[k]??(k==='date'||k==='priceDate'?today():k==='sym'?sym||'':k==='acct'||k==='from'?(acct!=='all'?acct:(S.accounts[0]||{}).id):'');
+ $('#sheet').innerHTML=`<div class="row sb"><h2>${id?'Edit':'Naya'} ${d.title}</h2><button type="button" class="chip" id="fx">Band</button></div>
+ <datalist id="syms">${S.stocks.map(m=>`<option value="${esc(m.id)}">${esc(m.name||'')}</option>`).join('')}</datalist>
+ <div class="g2">${d.f.map(([k,l,t,o])=>`<label class="l" style="${t==='text'&&k!=='name'&&k!=='short'&&k!=='id'?'grid-column:1/-1':''}">${l}${t==='sel'?`<select class="f" name="${k}">${opts(typeof o==='function'?o():o,v(k))}</select>`:`<input class="f" name="${k}" ${t==='num'?'type="number" step="any" inputmode="decimal"':t==='date'?'type="date"':t==='sym'?'list="syms" autocapitalize="characters"':''} value="${esc(v(k))}" ${(k==='id'||k==='sym')&&id&&d.key?'readonly':''} ${['date','sym','qty','price','gross','amount','factor','id'].includes(k)&&!(kind==='charge'&&k==='sym')?'required':''}>`}</label>`).join('')}</div>
+ <p class="mut" id="fmsg" style="margin:0"></p><button class="btn" type="submit">Save karein</button>${id?'<button type="button" class="btn red" id="fdel">Delete</button>':''}`;
+ const sh=$('#sheet');sh.onsubmit=async e=>{e.preventDefault();const fd=new FormData(sh),o={};for(const[k,,t]of d.f){let x=fd.get(k);if(x==null)continue;x=String(x).trim();if(k==='sym'||k==='id'&&kind==='account')x=x.toUpperCase();o[k]=t==='num'?(x===''?(k==='price'&&kind==='stock'?null:0):N(x)):x}
+  if(kind==='action')o.include=o.include!=='no';
+  if(kind==='trade'){if(!(o.qty>0)){$('#fmsg').textContent='Quantity 0 se zyada honi chahiye';return}if(o.type==='SELL'){const s=C.list.find(x=>x.sym===o.sym),have=s?N(s.acct[o.acct])+(id&&cur.type==='SELL'&&cur.acct===o.acct?N(cur.qty):0):0;if(o.qty>have+1e-9&&!sh.dataset.ok){$('#fmsg').textContent=`Is account mein sirf ${fmt(have)} ${o.sym} hain. Phir bhi save karna hai to dobara dabayein.`;sh.dataset.ok=1;return}}if(!o.source)o.source=cur.source||'Khud entry'}
+  if(kind==='transfer'&&o.from===o.to){$('#fmsg').textContent='Se aur Mein alag account hone chahiye';return}
+  let key=d.key?(d.key==='sym'?o.sym:o.id):(id||uid());if(kind==='stock'){delete o.sym}if(!key){$('#fmsg').textContent='Symbol ya ID zaroori hai';return}
+  const keep={...cur};delete keep.id;const data={...keep,...o,updatedAt:new Date().toISOString()};
+  if(kind==='trade'||kind==='dividend'||kind==='transfer'||kind==='charge'||kind==='action'){if(o.sym&&!S.stocks.find(m=>m.id===o.sym))save('stocks',o.sym,{name:'',sector:'',assetType:'Stock',shariah:'',price:null,priceDate:''})}
+  if(await save(d.col,key,data)){close();toast('Save ho gaya')}};
+ $('#fx').onclick=close;const del=$('#fdel');if(del)del.onclick=async()=>{if(!del.dataset.ok){del.dataset.ok=1;del.textContent='Pakka delete karna hai? Dobara dabayein';return}if(await remove(d.col,id))close(),toast('Delete ho gaya')};
+ $('#ov').classList.add('open');const first=sh.querySelector('input:not([readonly]),select');if(first)first.focus()}
+function close(){$('#ov').classList.remove('open');delete $('#sheet').dataset.ok}
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2200)}
+/* ---- Supabase data layer ---- */
+const SB_URL='https://jeeuheqyktazcboyutcm.supabase.co',SB_KEY='sb_publishable_sOlZyPk7YbJ7YsmDxYkJWA_RfWRlmIJ';
+const MAP={stocks:{assetType:'asset_type',priceDate:'price_date'},charges:{desc:'descr'},transfers:{from:'from_acct',to:'to_acct'}};
+const COLSET={trades:['date','sym','type','acct','qty','price','fees','taxes','source','notes'],dividends:['date','sym','acct','gross','tax','other','ref','notes','source'],transfers:['date','sym','qty','from_acct','to_acct','ref','notes'],charges:['date','acct','sym','type','descr','amount','tax','notes'],actions:['date','sym','action','factor','include','notes'],stocks:['name','sector','shariah','asset_type','price','price_date'],accounts:['short','name','type'],settings:['conc','stale']};
+const NUMC=new Set(['qty','price','fees','taxes','gross','tax','other','amount','factor','conc','stale']),DATEC=new Set(['date','price_date']);
+function toRow(col,id,data){const row={id};if(col==='pending'){const{kind,reason,id:_i,...rest}=data;row.kind=kind||'trade';row.reason=reason||'';row.data=rest;return row}
+ const m=MAP[col]||{};for(const[k,v]of Object.entries(data)){const c=m[k]||k;if(!COLSET[col].includes(c))continue;let x=v;if((NUMC.has(c)||DATEC.has(c))&&(x===''||x===undefined))x=null;if(NUMC.has(c)&&x!==null)x=+x;row[c]=x}row.updated_at=new Date().toISOString();return row}
+function fromRow(col,r){if(col==='pending')return{...(r.data||{}),kind:r.kind,reason:r.reason,id:r.id};const m=MAP[col]||{},inv={};for(const[k,v]of Object.entries(m))inv[v]=k;const o={id:r.id};for(const[k,v]of Object.entries(r)){if(k==='id'||k==='updated_at')continue;let x=v;if(NUMC.has(k)&&x!==null)x=+x;if(x===null&&DATEC.has(k))x='';o[inv[k]||k]=x}return o}
+async function loadCol(col){let all=[],from=0;for(;;){const{data,error}=await sb.from(col).select('*').range(from,from+999);if(error)throw error;all=all.concat(data);if(data.length<1000)break;from+=1000}
+ if(col==='settings'){const r=all.find(x=>x.id==='main');if(r)S.settings={...S.settings,conc:+r.conc,stale:+r.stale}}else S[col]=all.map(r=>fromRow(col,r))}
+async function loadAll(){await Promise.all([...COLS,'settings'].map(loadCol));compute();render()}
+async function save(col,id,data){if(!db){toast('Database abhi connect nahi');return false}try{const{error}=await sb.from(col).upsert(toRow(col,id,data));if(error)throw error;await loadCol(col);compute();render();return true}catch(e){toast('Save nahi hua: '+(e.message||e));return false}}
+async function remove(col,id){if(!db)return false;try{const{error}=await sb.from(col).delete().eq('id',id);if(error)throw error;await loadCol(col);compute();render();return true}catch(e){toast('Delete nahi hua');return false}}
+
+/* events */
+document.addEventListener('click',async e=>{const t=e.target.closest('button,[data-acct]');if(!t)return;const ds=t.dataset;
+ if(ds.acct!==undefined){acct=ds.acct;compute();render()}
+ else if(ds.form){openForm(ds.form,ds.id,ds.sym)}
+ else if(ds.hc!==undefined){ui.hclosed=ds.hc==='1';render()}
+ else if(ds.tacct!==undefined){ui.tacct=ds.tacct;ui.tlim=60;render()}
+ else if(ds.tt!==undefined){ui.ttype=ds.tt;ui.tlim=60;render()}
+ else if(ds.dy!==undefined){ui.dyear=ds.dy;render()}
+ else if(ds.stab){ui.stab=ds.stab;render()}
+ else if(ds.approve){const p=S.pending.find(x=>x.id===ds.approve);if(!p)return;const{kind,reason,id,...rest}=p;if(await save(kind==='dividend'?'dividends':'trades',id,{...rest,approvedAt:new Date().toISOString()}))await remove('pending',id),toast('Save ho gaya')}
+ else if(ds.reject){if(!t.dataset.ok){t.dataset.ok=1;t.textContent='Pakka?';return}await remove('pending',ds.reject);toast('Hata di')}
+ else if(t.id==='tmore'){ui.tlim+=100;render()}
+ else if(t.id==='ssave'){if(await save('settings','main',{conc:N($('#sconc').value,25)/100,stale:N($('#sstale').value,7)}))toast('Save ho gaya')}
+ else if(t.id==='exp'){exportX()}
+ else if(t.id==='inst'&&desk){try{(await desk.install.state())==='installed'?desk.install.open():await desk.install.request()}catch(_){toast('Install nahi ho saka')}}});
+document.addEventListener('input',e=>{const id=e.target.id;if(id==='hq'){ui.hq=e.target.value;render()}else if(id==='tq'){ui.tq=e.target.value;render()}});
+document.addEventListener('change',e=>{const id=e.target.id,v=e.target.value;if(['hsec','hs','htype','hsha','ttype','tmon'].includes(id)){ui[id]=v;render()}});
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+addEventListener('hashchange',()=>{scrollTo(0,0);render()});
+
+async function exportX(){const m=$('#expmsg');m.textContent='Backup ban raha hai…';try{
+ if(!window.XLSX){await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+ const wb=XLSX.utils.book_new();const H=C.open.map(s=>({Symbol:s.sym,Company:s.name,Sector:s.sector,Qty:s.qA,'Avg Cost':+s.avg.toFixed(4),'Cost Basis':+s.costA.toFixed(2),Price:s.price,Value:+s.val.toFixed(2),'Unrealized P/L':+s.unr.toFixed(2),'Realized P/L':+s.realA.toFixed(2),'Net Dividends':+s.divA.toFixed(2)}));
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(H),'Holdings');for(const c of ['trades','dividends','transfers','charges','actions','stocks','accounts'])XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(S[c].map(({updatedAt,...r})=>r)),c[0].toUpperCase()+c.slice(1));
+ const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download='PSX_Portfolio_Backup_'+today()+'.xlsx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}m.textContent='Backup save ho gaya'}catch(e){m.textContent='Backup nahi bana: '+(e&&e.message||'dobara try karein')}}
+
+let sb=null,deferredPrompt=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;desk={install:{state:async()=>deferredPrompt?'available':'installed',request:async()=>{deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;render()}}};render()});
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+function loginView(msg){ready=true;$('#view').innerHTML=`<div class="card" style="max-width:380px;margin:40px auto;padding:22px"><h2 style="margin:0 0 4px">PSX Portfolio</h2><p style="margin:0 0 16px;opacity:.7">Apna email aur password daalein</p><label class="l" style="display:block;margin-bottom:10px">Email<input class="f" id="lemail" type="email" autocomplete="username" style="width:100%;margin-top:4px"></label><label class="l" style="display:block;margin-bottom:14px">Password<input class="f" id="lpass" type="password" autocomplete="current-password" style="width:100%;margin-top:4px"></label><button type="button" id="lgo" class="btn" style="width:100%">Login</button><p id="lmsg" style="margin:10px 0 0;color:var(--dn)">${esc(msg||'')}</p></div>`;
+ $('#lgo').onclick=async()=>{$('#lmsg').textContent='Login ho raha hai…';const{error}=await sb.auth.signInWithPassword({email:$('#lemail').value.trim(),password:$('#lpass').value});if(error){$('#lmsg').textContent='Login nahi hua: email ya password ghalat'}else start()};
+ $('#lpass').onkeydown=e=>{if(e.key==='Enter')$('#lgo').click()}}
+async function start(){try{db=sb;$('#view').innerHTML='<div class="alert">Data aa raha hai…</div>';await loadAll();ready=true}catch(e){ready=true;$('#view').insertAdjacentHTML('afterbegin','<div class="alert">Data load nahi hua: '+esc(e.message||e)+'</div>')}}
+window.psxLogout=async()=>{await sb.auth.signOut();db=null;location.hash='#home';loginView('Logout ho gaye')};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&db)loadAll().catch(()=>{})});
+(async()=>{try{sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});const{data}=await sb.auth.getSession();if(data.session)start();else loginView()}catch(e){$('#view').innerHTML='<div class="alert">App load nahi hui. Internet check karein.</div>'}})();
+}
+</script>
+</body>
+</html>
