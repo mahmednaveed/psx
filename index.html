@@ -99,7 +99,7 @@ nav.tb a.on{color:var(--acc)}nav.tb a.on svg{background:var(--acc2);border-radiu
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const N=(v,d=0)=>{const n=+v;return isFinite(n)?n:d};
-const fmt=(n,dp=0)=>(n<0?'−':'')+Math.abs(n).toLocaleString('en-IN',{minimumFractionDigits:dp,maximumFractionDigits:dp});
+const fmt=(n,dp=0)=>(n<0?'−':'')+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:dp,maximumFractionDigits:dp});
 const sg=n=>(n>0?'+':'')+fmt(n);
 const pct=n=>isFinite(n)?(n>0?'+':'')+(n*100).toFixed(1)+'%':'—';
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
